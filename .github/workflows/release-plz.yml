@@ -10,14 +10,13 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 jobs:
   release-plz:
     runs-on: ubuntu-latest
     env:
-      # empty until the release GitHub App secrets are configured; gates the App-token step
+      # empty until the release GitHub App secrets are configured; gates the run
       APP_ID: ${{ secrets.APP_ID }}
     steps:
       - uses: actions/checkout@v5
@@ -25,16 +24,20 @@ jobs:
           fetch-depth: 0
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - name: App installation token (when the release App is configured)
+      # The org policy forbids the built-in GITHUB_TOKEN from opening PRs, so
+      # releases run exclusively with the release App's installation token.
+      - name: App installation token
         id: app-token
         if: env.APP_ID != ''
         uses: actions/create-github-app-token@v2
         with:
           app-id: ${{ secrets.APP_ID }}
           private-key: ${{ secrets.APP_PRIVATE_KEY }}
-      - uses: MarcoIeni/release-plz-action@main
+      - name: release-plz
+        if: env.APP_ID != ''
+        uses: MarcoIeni/release-plz-action@main
         env:
-          # the action reads the token from the GITHUB_TOKEN env, not from an input
-          # App token when configured (release PRs then trigger CI and merge
-          # against the required checks), else the default token as a degraded fallback
-          GITHUB_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+      - name: Notice when the release App is not configured yet
+        if: env.APP_ID == ''
+        run: echo "::notice::Release automation is paused until the APP_ID and APP_PRIVATE_KEY secrets are configured (see README)."
