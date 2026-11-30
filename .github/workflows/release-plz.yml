@@ -1,0 +1,39 @@
+name: release-plz
+
+on:
+  push:
+    branches: [main]
+
+# one release pipeline at a time; never cancel an in-flight release
+concurrency:
+  group: release-plz
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  release-plz:
+    runs-on: ubuntu-latest
+    env:
+      # empty until the release GitHub App secrets are configured; gates the App-token step
+      APP_ID: ${{ secrets.APP_ID }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: App installation token (when the release App is configured)
+        id: app-token
+        if: env.APP_ID != ''
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+      - uses: MarcoIeni/release-plz-action@main
+        with:
+          # App token when configured (release PRs then trigger CI and merge
+          # against the required checks), else the default token as a degraded fallback
+          token: ${{ steps.app-token.outputs.token || github.token }}
