@@ -1,3 +1,10 @@
+> **ARCHIVED — development moved to the monorepo.**
+> Canonical development of this crate now lives in
+> [AIOverload-io/aioverload-platform](https://github.com/AIOverload-io/aioverload-platform)
+> at `crates/aioverload-shared` (imported with full history; see commit `a818163`).
+> This repository is kept read-only for its history, tags and releases —
+> please do not open issues or PRs here.
+
 # aioverload-shared
 
 Shared base for AiOverload Rust apps: CLI flags, layered config, logging, and OTLP traces + metrics, errors as `Box<dyn Error + Send + Sync>` (no anyhow/thiserror). Two optional cargo features add the common axum HTTP bootstrap and the S3-compatible object storage client — both off by default.
